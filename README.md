@@ -1,101 +1,157 @@
 # DevAid Module
 
-**A reusable, local-first developer diagnostics toolkit for Python projects.**
+**A local-first Python toolkit for developer diagnostics and project health checks.**
 
-DevAid Module packages the diagnostic engine and command-line capabilities from the original [DevAid](https://github.com/11kzpk-1906/DevAid) project so they can be installed and used from Python environments.
+DevAid Module packages the DevAid diagnostic toolkit for reuse in Python environments. Use the command-line interface to inspect projects or import the supported Python API into your own tools.
 
-> This is the module/distribution project. The original DevAid CLI repository and its releases remain independent and unchanged.
+[![CLI Tests](https://github.com/11kzpk-1906/devaid-module/actions/workflows/cli-tests.yml/badge.svg)](https://github.com/11kzpk-1906/devaid-module/actions/workflows/cli-tests.yml)
+[![CodeQL](https://github.com/11kzpk-1906/devaid-module/actions/workflows/codeql.yml/badge.svg)](https://github.com/11kzpk-1906/devaid-module/actions/workflows/codeql.yml)
+[![PyPI version](https://img.shields.io/pypi/v/devaid-module)](https://pypi.org/project/devaid-module/)
+[![Python versions](https://img.shields.io/pypi/pyversions/devaid-module)](https://pypi.org/project/devaid-module/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-## Install
+> **Status:** Alpha. The package is usable, but its public API and diagnostic coverage may evolve.
 
-Python 3.11 or newer is required.
+> **Separate project:** This repository contains the installable module. The original [DevAid CLI repository](https://github.com/11kzpk-1906/DevAid) and its releases remain independent.
+
+## Contents
+
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [CLI quick start](#cli-quick-start)
+- [Python API](#python-api)
+- [Included diagnostics](#included-diagnostics)
+- [Development](#development)
+- [Releases](#releases)
+- [License](#license)
+
+## Features
+
+- **Local-first:** project inspection reads local project files; the supported inspection API does not execute project code or make network requests.
+- **CLI and Python:** use the `devaid` command or import `devaid` in Python.
+- **Project awareness:** detect languages, frameworks, and package-manager formats.
+- **Developer diagnostics:** inspect project configuration, dependencies, documentation, testing, Git, containers, and workflow readiness.
+- **Extensible foundation:** analyzer modules provide a base for additional diagnostics.
+
+## Requirements
+
+- Python **3.11 or newer**.
+- Windows, macOS, or Linux.
+- Internet access is needed to install or upgrade the package; local project inspection does not require network access.
+
+## Installation
+
+Install the package from PyPI:
 
 ```powershell
 python -m pip install devaid-module
 ```
 
-The PyPI distribution is named `devaid-module`; its Python import package is named `devaid`.
+The PyPI distribution is named `devaid-module`; the Python import package and command-line executable are both named `devaid`.
 
-## Use the command line
+Upgrade:
+
+```powershell
+python -m pip install --upgrade devaid-module
+```
+
+## CLI quick start
+
+Show available commands:
 
 ```powershell
 devaid --help
+```
+
+Check the installed version:
+
+```powershell
 devaid version
+```
+
+Run the project doctor against the current directory:
+
+```powershell
 devaid doctor .
 ```
 
-## Use it from Python
+To inspect the options for a command, run `devaid doctor --help`.
 
-The first supported programmatic entry point is `inspect_project`. It returns structured project metadata and does not execute project code or make network requests.
+## Python API
+
+The supported top-level API in **v0.1.0** is `inspect_project` and its immutable result type, `ProjectProfile`.
 
 ```python
 from devaid import inspect_project
 
 profile = inspect_project(".")
 
-print(profile.path)
-print(profile.languages)
-print(profile.frameworks)
-print(profile.package_managers)
-print(profile.has_readme)
-print(profile.is_git_repository)
+print("Project:", profile.path)
+print("Languages:", profile.languages)
+print("Frameworks:", profile.frameworks)
+print("Package managers:", profile.package_managers)
+print("Has README:", profile.has_readme)
+print("Git repository:", profile.is_git_repository)
 ```
 
-The result is an immutable `ProjectProfile` dataclass:
+### inspect_project(path=".")
 
-- `path`: resolved project directory.
-- `languages`: detected languages.
-- `frameworks`: frameworks recognized from local manifests.
-- `package_managers`: recognized lockfile/package-manager formats.
-- `has_readme`: whether the project contains a root README.
-- `is_git_repository`: whether the project contains a `.git` directory.
+Inspects a local project directory and returns a `ProjectProfile` with these fields:
 
-Invalid paths raise `NotADirectoryError`.
+- `path`: resolved project directory as a `Path`.
+- `languages`: detected programming languages.
+- `frameworks`: frameworks recognized from local project manifests.
+- `package_managers`: recognized package-manager and lockfile formats.
+- `has_readme`: whether a supported README file exists at the project root.
+- `is_git_repository`: whether a Git metadata entry exists in the project root.
 
-## Python API status
+If the supplied path does not point to an existing directory, `NotADirectoryError` is raised.
 
-The public API is being introduced incrementally. `inspect_project`, `ProjectProfile`, and the package version are the supported top-level API for v0.1.0. Internal modules under `devaid.diagnostics`, `devaid.commands`, and `devaid.analyzers` are included for the CLI and advanced integrations, but their internal interfaces may evolve between releases.
+Only `inspect_project`, `ProjectProfile`, and `__version__` are currently supported as top-level public API. Internal modules are used by the CLI and may change between releases.
 
-## Included capabilities
+## Included diagnostics
 
-The package includes the DevAid project analysis and diagnostic modules, such as:
+The distribution includes the command-line application and diagnostic modules covering areas such as:
 
-- Project and language detection.
+- Project structure and language detection.
 - Dependency, configuration, documentation, and environment checks.
 - Security hygiene and source-pattern checks.
 - Git, release, test-readiness, Docker, and workflow diagnostics.
-- Backups, snapshots, reports, and command-line utilities.
-- Analyzer plugin discovery and execution.
+- Backups, snapshots, and diagnostic reports.
+- Analyzer discovery and execution.
 
-Diagnostics are heuristic guidance, not a guarantee that a project is secure or defect-free. Review findings before acting on them.
+Diagnostics provide heuristic guidance. They are not a security certification or a guarantee that a project is free of defects. Review findings and independently validate important changes.
 
 ## Development
 
-Clone this repository and install its development dependencies with [uv](https://docs.astral.sh/uv/):
+Clone the repository:
 
 ```powershell
 git clone https://github.com/11kzpk-1906/devaid-module.git
 cd devaid-module
+```
+
+Install development dependencies and run checks:
+
+```powershell
 uv sync --extra dev
 uv run pytest
 uv run ruff check .
 uv build
 ```
 
-## Publishing
+The project uses [uv](https://docs.astral.sh/uv/) for environment and package management, [pytest](https://docs.pytest.org/) for tests, and [Ruff](https://docs.astral.sh/ruff/) for linting.
 
-Releases are published to PyPI by GitHub Actions using PyPI Trusted Publishing (OIDC). A maintainer must configure the trusted publisher for:
+## Releases
 
-| Setting | Value |
-| --- | --- |
-| PyPI project | `devaid-module` |
-| Owner | `11kzpk-1906` |
-| Repository | `devaid-module` |
-| Workflow | `publish.yml` |
-| GitHub environment | `pypi` |
+- GitHub releases and source archives: [Releases](https://github.com/11kzpk-1906/devaid-module/releases).
+- PyPI package: [devaid-module](https://pypi.org/project/devaid-module/).
 
-After the publisher is configured and the release checks pass, pushing a version tag such as `v0.1.0` triggers the publishing workflow. No long-lived PyPI API token is stored in GitHub.
+PyPI publishing is automated through GitHub Actions and [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/), using OpenID Connect (OIDC) rather than a long-lived PyPI API token. The trusted publisher and matching GitHub environment must be configured before publishing.
+
+For a new release, update the package version, run tests and build checks, then create and push a matching version tag (for example, `v0.2.0`). The tag-triggered workflow builds and validates the wheel and source distribution before publishing them to PyPI. Published PyPI versions cannot be overwritten; use a new version for each release.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+DevAid Module is released under the [MIT License](LICENSE).
