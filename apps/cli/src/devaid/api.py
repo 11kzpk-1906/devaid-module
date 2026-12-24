@@ -42,13 +42,14 @@ def inspect_project(path: str | Path = ".") -> ProjectProfile:
         raise NotADirectoryError(f"Project directory does not exist: {root}")
 
     manifest_text = _read_manifest_text(root)
+    readme_names = ("README", "README.md", "README.rst", "README.txt")
     return ProjectProfile(
         path=root,
         languages=tuple(_detect_languages(root)),
         frameworks=tuple(_detect_frameworks(manifest_text)),
         package_managers=tuple(_detect_package_managers(root)),
-        has_readme=(root / "README.md").is_file(),
-        is_git_repository=(root / ".git").is_dir(),
+        has_readme=any((root / name).is_file() for name in readme_names),
+        is_git_repository=(root / ".git").exists(),
     )
 
 
