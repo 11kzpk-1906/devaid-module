@@ -1,0 +1,220 @@
+name: Build Cross-Platform Binaries
+# Rebuild binaries after the Windows remote Doctor URL fix.
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Tag of the existing saved release"
+        required: true
+        type: string
+
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+    paths:
+      - ".github/workflows/release-binaries.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-x64
+            os: windows-latest
+            binary: devaid.exe
+            archive: devaid-windows-x64.zip
+          - platform: linux-x64
+            os: ubuntu-latest
+            binary: devaid
+            archive: devaid-linux-x64.zip
+          - platform: macos-arm64
+            os: macos-latest
+            binary: devaid
+            archive: devaid-macos-arm64.zip
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install project dependencies
+        run: uv sync --extra dev
+
+      - name: Run test suite
+        run: uv run pytest
+
+      - name: Run lint
+        run: uv run ruff check .
+
+      - name: Check local Markdown links
+        run: uv run python scripts/check_markdown_links.py
+
+      - name: Build standalone executable (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          uv run --with pyinstaller pyinstaller ^
+            --clean ^
+            --noconfirm ^
+            --onefile ^
+            --name devaid ^
+            --paths apps/cli/src ^
+            --collect-submodules devaid ^
+            --copy-metadata devaid ^
+            apps/cli/src/devaid/main.py
+
+      - name: Build standalone executable (Linux/macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          uv run --with pyinstaller pyinstaller \
+            --clean \
+            --noconfirm \
+            --onefile \
+            --name devaid \
+            --paths apps/cli/src \
+            --collect-submodules devaid \
+            --copy-metadata devaid \
+            apps/cli/src/devaid/main.py
+
+      - name: Test executable
+        shell: pwsh
+        env:
+          BINARY: ${{ matrix.binary }}
+        run: |
+          $Executable = Join-Path "dist" $env:BINARY
+          if (-not (Test-Path $Executable)) {
+            throw "Executable not found: $Executable"
+          }
+
+          & $Executable --help
+          if ($LASTEXITCODE -ne 0) {
+            throw "DevAid help test failed."
+          }
+
+          & $Executable version
+          if ($LASTEXITCODE -ne 0) {
+            throw "DevAid version test failed."
+          }
+
+      - name: Create ZIP archive
+        shell: pwsh
+        env:
+          BINARY: ${{ matrix.binary }}
+          ARCHIVE: ${{ matrix.archive }}
+        run: |
+          $Executable = Join-Path "dist" $env:BINARY
+          if (-not (Test-Path $Executable)) {
+            throw "Cannot create archive: executable missing."
+          }
+
+          Compress-Archive -Path $Executable -DestinationPath $env:ARCHIVE -Force
+
+      - name: Verify ZIP archive contents
+        shell: pwsh
+        env:
+          ARCHIVE: ${{ matrix.archive }}
+          BINARY: ${{ matrix.binary }}
+        run: |
+          if (-not (Test-Path $env:ARCHIVE)) {
+            throw "ZIP archive was not created."
+          }
+
+          $Zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $env:ARCHIVE))
+          try {
+            if ($Zip.Entries.Count -ne 1) {
+              throw "Expected exactly one executable in the archive; found $($Zip.Entries.Count)."
+            }
+
+            $Entry = $Zip.Entries[0]
+            if ($Entry.FullName -ne $env:BINARY) {
+              throw "Unexpected archive entry '$($Entry.FullName)'; expected '$($env:BINARY)'."
+            }
+
+            if ($Entry.Length -le 0) {
+              throw "Archived executable is empty."
+            }
+          }
+          finally {
+            $Zip.Dispose()
+          }
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.archive }}
+          path: ${{ matrix.archive }}
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Upload to Saved GitHub Release
+    needs: build
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download platform archives
+        uses: actions/download-artifact@v8
+        with:
+          pattern: devaid-*.zip
+          path: dist
+          merge-multiple: true
+
+      - name: Verify release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected=(
+            devaid-windows-x64.zip
+            devaid-linux-x64.zip
+            devaid-macos-arm64.zip
+          )
+
+          for asset in "${expected[@]}"; do
+            if [[ ! -s "dist/$asset" ]]; then
+              echo "::error::Required release asset is missing or empty: $asset"
+              exit 1
+            fi
+          done
+
+      - name: Generate and verify SHA-256 checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+
+          sha256sum \
+            devaid-windows-x64.zip \
+            devaid-linux-x64.zip \
+            devaid-macos-arm64.zip \
+            > SHA256SUMS.txt
+
+          test -s SHA256SUMS.txt
+          test "$(wc -l < SHA256SUMS.txt)" -eq 3
+          sha256sum --check SHA256SUMS.txt
+
+      - name: Upload assets to saved release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || 'v0.4.0' }}
+        run: gh release upload "$RELEASE_TAG" dist/devaid-windows-x64.zip dist/devaid-linux-x64.zip dist/devaid-macos-arm64.zip dist/SHA256SUMS.txt --clobber --repo 11kzpk-1906/DevAid
