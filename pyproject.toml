@@ -3,24 +3,48 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "devaid"
-version = "0.5.0"
-description = "An open-source developer toolkit."
+name = "devaid-module"
+version = "0.1.0"
+description = "A reusable, local-first developer diagnostics toolkit and CLI."
+readme = "README.md"
 requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [{ name = "Arnav" }]
+keywords = ["developer-tools", "diagnostics", "static-analysis", "cli", "project-health"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development",
+    "Topic :: Software Development :: Quality Assurance",
+]
 dependencies = [
     "typer>=0.15.0",
-    "rich>=13.9.0"
+    "rich>=13.9.0",
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
     "ruff>=0.9",
-    "mypy>=1.0"
+    "mypy>=1.0",
 ]
 
 [project.scripts]
 devaid = "devaid.main:app"
+
+[project.urls]
+Homepage = "https://github.com/11kzpk-1906/devaid-module"
+Repository = "https://github.com/11kzpk-1906/devaid-module"
+Issues = "https://github.com/11kzpk-1906/devaid-module/issues"
+Original-Project = "https://github.com/11kzpk-1906/DevAid"
 
 [tool.hatch.build.targets.wheel]
 packages = ["apps/cli/src/devaid"]
