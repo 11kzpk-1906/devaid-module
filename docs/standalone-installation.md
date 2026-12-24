@@ -104,7 +104,7 @@ Only download releases from the official DevAid repository. macOS security contr
 
 ### I need a platform that has no standalone binary
 
-You may be able to run DevAid from source on another platform with Python 3.11 or newer. See the [source installation instructions](../README.md#install-and-run-from-source) and the [platform support matrix](platform-support.md). Source compatibility on unlisted combinations is not guaranteed.
+You may be able to run DevAid from source on another platform with Python 3.11 or newer. See the [source installation instructions](https://github.com/11kzpk-1906/DevAid#install-and-run-from-source) and the [platform support matrix](platform-support.md). Source compatibility on unlisted combinations is not guaranteed.
 
 ## Related documentation
 

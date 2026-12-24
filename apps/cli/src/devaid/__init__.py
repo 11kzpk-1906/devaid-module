@@ -1,3 +1,7 @@
-"""DevAid command-line toolkit."""
+"""DevAid Module: reusable developer diagnostics and CLI toolkit."""
 
-__version__ = "0.5.0"
+from devaid.api import ProjectProfile, inspect_project
+
+__version__ = "0.1.0"
+
+__all__ = ["ProjectProfile", "inspect_project", "__version__"]

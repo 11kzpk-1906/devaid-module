@@ -10,7 +10,7 @@ runner = CliRunner()
 def test_version_command() -> None:
     result = runner.invoke(app, ["version"])
     assert result.exit_code == 0
-    assert f"v{version('devaid')}" in result.output
+    assert f"v{version('devaid-module')}" in result.output
 
 
 def test_help_command() -> None:
