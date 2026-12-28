@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypeAlias
 
 from devaid.analyzers.project import (
     _detect_frameworks,
@@ -11,6 +13,8 @@ from devaid.analyzers.project import (
     _detect_package_managers,
     _read_manifest_text,
 )
+
+ProfileValue: TypeAlias = str | bool | list[str]
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,6 +27,25 @@ class ProjectProfile:
     package_managers: tuple[str, ...]
     has_readme: bool
     is_git_repository: bool
+
+    def to_dict(self) -> dict[str, ProfileValue]:
+        """Return a JSON-compatible representation of this profile.
+
+        Paths are converted to strings and tuple fields become lists so the
+        result can be passed directly to JSON encoders and API clients.
+        """
+        return {
+            "path": str(self.path),
+            "languages": list(self.languages),
+            "frameworks": list(self.frameworks),
+            "package_managers": list(self.package_managers),
+            "has_readme": self.has_readme,
+            "is_git_repository": self.is_git_repository,
+        }
+
+    def to_json(self, *, indent: int | None = 2) -> str:
+        """Serialize this profile as JSON without writing any files."""
+        return json.dumps(self.to_dict(), indent=indent)
 
 
 def inspect_project(path: str | Path = ".") -> ProjectProfile:
