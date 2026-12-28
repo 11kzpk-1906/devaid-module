@@ -2,8 +2,6 @@
 
 **A local-first Python toolkit for developer diagnostics and project health checks.**
 
-DevAid Module packages the DevAid diagnostic toolkit for reuse in Python environments. Use the command-line interface to inspect projects or import the supported Python API into your own tools.
-
 [![CLI Tests](https://github.com/11kzpk-1906/devaid-module/actions/workflows/cli-tests.yml/badge.svg)](https://github.com/11kzpk-1906/devaid-module/actions/workflows/cli-tests.yml)
 [![CodeQL](https://github.com/11kzpk-1906/devaid-module/actions/workflows/codeql.yml/badge.svg)](https://github.com/11kzpk-1906/devaid-module/actions/workflows/codeql.yml)
 [![PyPI version](https://img.shields.io/pypi/v/devaid-module)](https://pypi.org/project/devaid-module/)
@@ -12,12 +10,12 @@ DevAid Module packages the DevAid diagnostic toolkit for reuse in Python environ
 
 > **Status:** Alpha. The package is usable, but its public API and diagnostic coverage may evolve.
 
-> **Separate project:** This repository contains the installable module. The original [DevAid CLI repository](https://github.com/11kzpk-1906/DevAid) and its releases remain independent.
+> **Separate project:** This repository contains the installable module. The original [DevAid CLI repository](https://github.com/11kzpk-1906/DevAid) and its standalone releases remain independent.
 
 ## Contents
 
 - [Features](#features)
-- [Requirements](#requirements)
+- [Platform support](#platform-support)
 - [Installation](#installation)
 - [CLI quick start](#cli-quick-start)
 - [Python API](#python-api)
@@ -34,6 +32,18 @@ DevAid Module packages the DevAid diagnostic toolkit for reuse in Python environ
 - **Developer diagnostics:** inspect project configuration, dependencies, documentation, testing, Git, containers, and workflow readiness.
 - **Extensible foundation:** analyzer modules provide a base for additional diagnostics.
 
+## Platform support
+
+DevAid Module is distributed as a **platform-independent Python wheel and source archive**. It does not require separate Windows, macOS, or Linux builds. The same package is intended to work on all three operating systems wherever Python 3.11+ is available.
+
+| Operating system | Supported install | CI coverage |
+| --- | --- | --- |
+| Windows | Python 3.11+ via pip | Windows runner |
+| macOS | Python 3.11+ via pip | macOS runner |
+| Linux | Python 3.11+ via pip | Ubuntu runner |
+
+The CI matrix tests Python 3.11, 3.12, 3.13, and 3.14 on Windows, macOS, and Ubuntu Linux. This is automated compatibility coverage, not a claim that every CPU architecture or Linux distribution has been independently tested.
+
 ## Requirements
 
 - Python **3.11 or newer**.
@@ -44,7 +54,7 @@ DevAid Module packages the DevAid diagnostic toolkit for reuse in Python environ
 
 Install the package from PyPI:
 
-```powershell
+```bash
 python -m pip install devaid-module
 ```
 
@@ -52,7 +62,7 @@ The PyPI distribution is named `devaid-module`; the Python import package and co
 
 Upgrade:
 
-```powershell
+```bash
 python -m pip install --upgrade devaid-module
 ```
 
@@ -60,27 +70,25 @@ python -m pip install --upgrade devaid-module
 
 Show available commands:
 
-```powershell
+```bash
 devaid --help
 ```
 
 Check the installed version:
 
-```powershell
+```bash
 devaid version
 ```
 
 Run the project doctor against the current directory:
 
-```powershell
+```bash
 devaid doctor .
 ```
 
-To inspect the options for a command, run `devaid doctor --help`.
-
 ## Python API
 
-The supported top-level API in **v0.1.0** is `inspect_project` and its immutable result type, `ProjectProfile`.
+The supported top-level API in **v0.2.0** is `inspect_project` and its immutable result type, `ProjectProfile`.
 
 ```python
 from devaid import inspect_project
@@ -127,14 +135,9 @@ Diagnostics provide heuristic guidance. They are not a security certification or
 
 Clone the repository:
 
-```powershell
+```bash
 git clone https://github.com/11kzpk-1906/devaid-module.git
 cd devaid-module
-```
-
-Install development dependencies and run checks:
-
-```powershell
 uv sync --extra dev
 uv run pytest
 uv run ruff check .
@@ -145,13 +148,13 @@ The project uses [uv](https://docs.astral.sh/uv/) for environment and package ma
 
 ## Releases
 
-- GitHub releases and source archives: [Releases](https://github.com/11kzpk-1906/devaid-module/releases).
+- GitHub release archives and distribution assets: [Releases](https://github.com/11kzpk-1906/devaid-module/releases).
 - PyPI package: [devaid-module](https://pypi.org/project/devaid-module/).
 
-PyPI publishing is automated through GitHub Actions and [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/), using OpenID Connect (OIDC) rather than a long-lived PyPI API token. The trusted publisher and matching GitHub environment must be configured before publishing.
+The v0.2.0 release builds one universal wheel and one source archive. GitHub Actions validates both distributions and publishes to PyPI through [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/) using OIDC rather than a long-lived API token. The repository's PyPI trusted publisher and `pypi` GitHub environment must be configured before the publish job can complete.
 
-For a new release, update the package version, run tests and build checks, then create and push a matching version tag (for example, `v0.2.0`). The tag-triggered workflow builds and validates the wheel and source distribution before publishing them to PyPI. Published PyPI versions cannot be overwritten; use a new version for each release.
+For a release, update the version in `pyproject.toml` and `devaid/__init__.py`, run the test matrix, then create and push a matching version tag (for example, `v0.2.0`). Published PyPI versions cannot be overwritten; use a new version for each release.
 
 ## License
 
-DevAid Module is released under the [MIT License](LICENSE).
+DevAid Module is released under the MIT License.
