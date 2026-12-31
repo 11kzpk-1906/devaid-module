@@ -8,7 +8,7 @@
 [![Python versions](https://img.shields.io/pypi/pyversions/devaid-module)](https://pypi.org/project/devaid-module/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-> **Status:** Alpha. The package is usable, but its public API and diagnostic coverage may evolve.
+> **Status:** v0.2.0 release candidate. The public API is intentionally small and may evolve while the module remains in alpha.
 
 > **Separate project:** This repository contains the installable module. The original [DevAid CLI repository](https://github.com/11kzpk-1906/DevAid) and its standalone releases remain independent.
 
@@ -151,9 +151,11 @@ The project uses [uv](https://docs.astral.sh/uv/) for environment and package ma
 - GitHub release archives and distribution assets: [Releases](https://github.com/11kzpk-1906/devaid-module/releases).
 - PyPI package: [devaid-module](https://pypi.org/project/devaid-module/).
 
-The v0.2.0 release builds one universal wheel and one source archive. GitHub Actions validates both distributions and publishes to PyPI through [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/) using OIDC rather than a long-lived API token. The repository's PyPI trusted publisher and `pypi` GitHub environment must be configured before the publish job can complete.
+The v0.2.0 release is prepared as a platform-independent wheel and source archive. The tag-triggered GitHub Actions workflow builds both distributions, validates their metadata, and publishes them to PyPI through [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/) with OIDC rather than a long-lived API token.
 
-For a release, update the version in `pyproject.toml` and `devaid/__init__.py`, run the test matrix, then create and push a matching version tag (for example, `v0.2.0`). Published PyPI versions cannot be overwritten; use a new version for each release.
+**Publication status:** the source tree is versioned as `0.2.0`; the public PyPI release is not confirmed until the `v0.2.0` tag workflow completes successfully and the version appears on PyPI. The repository's PyPI trusted publisher and `pypi` GitHub environment must be configured for publication.
+
+The currently available PyPI package may lag the source version until that workflow completes. Published PyPI versions cannot be overwritten; use a new version for each subsequent release.
 
 ## License
 
